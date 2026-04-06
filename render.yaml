@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: udaan-api
+    runtime: python
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python start.py
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./udaan.db
+      - key: CORS_ORIGINS
+        value: http://localhost:3000,https://frontend-three-eta-85.vercel.app
+      - key: AUTO_SEED
+        value: "true"
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.11.7"

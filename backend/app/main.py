@@ -1,9 +1,13 @@
 """
 UDAAN — FastAPI Backend Entry Point
 """
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import settings
+from app.database import engine, Base
 from app.routers import (
     quiz,
     confidence,
@@ -15,16 +19,28 @@ from app.routers import (
     memory,
 )
 
+
+# ── Lifespan — create tables on startup ─────────────────────────────
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Import all models so Base.metadata knows about them
+    import app.models  # noqa
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
 app = FastAPI(
     title="UDAAN API",
     description="Adaptive learning platform — Quiz Engine, Confidence Tracking, Mistake Classification, Recommendations, Explanations, Learner History, and Vector-based Learner Memory.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
-# ── CORS ────────────────────────────────────────────────────────────
+# ── CORS — dynamic origins from env ─────────────────────────────────
+origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # Next.js dev server
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
