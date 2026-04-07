@@ -24,6 +24,8 @@ class OptionOut(BaseModel):
 # ── Questions ───────────────────────────────────────────────────────
 class QuestionCreate(BaseModel):
     text: str
+    question_type: str = "mcq"  # mcq | subjective
+    correct_answer: Optional[str] = None  # for subjective questions
     explanation: str = ""
     order: int = 0
     options: list[OptionCreate] = []
@@ -32,6 +34,8 @@ class QuestionCreate(BaseModel):
 class QuestionOut(BaseModel):
     id: str
     text: str
+    question_type: str = "mcq"
+    correct_answer: Optional[str] = None
     explanation: str
     order: int
     options: list[OptionOut] = []

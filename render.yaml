@@ -10,7 +10,7 @@ services:
       - key: DATABASE_URL
         value: sqlite:///./udaan.db
       - key: CORS_ORIGINS
-        value: http://localhost:3000,https://frontend-three-eta-85.vercel.app
+        value: http://localhost:3000,https://frontend-three-eta-85.vercel.app,https://*.vercel.app
       - key: AUTO_SEED
         value: "true"
       - key: DEBUG
@@ -19,3 +19,4 @@ services:
         generateValue: true
       - key: PYTHON_VERSION
         value: "3.11.7"
+

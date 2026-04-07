@@ -32,6 +32,8 @@ class Question(Base):
     id = Column(String, primary_key=True, default=_uuid)
     quiz_id = Column(String, ForeignKey("quizzes.id"), nullable=False)
     text = Column(Text, nullable=False)
+    question_type = Column(String(20), default="mcq")  # mcq | subjective
+    correct_answer = Column(Text, nullable=True)  # for subjective questions
     explanation = Column(Text, default="")
     order = Column(Integer, default=0)
 

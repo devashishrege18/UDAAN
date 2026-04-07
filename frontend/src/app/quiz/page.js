@@ -8,81 +8,93 @@ import { DEFAULT_LEARNER_ID, SUBJECT_META } from "@/lib/constants";
 import { LEARNING_GOALS, QUESTIONS } from "@/lib/mockData";
 import "./quiz.css";
 
-/* ── Step definitions (visual indicator) ─────────────────────── */
+/* ── Step definitions ─────────────────────────────────────────── */
 const STEPS = [
   { label: "Choose Goal" },
   { label: "Answer" },
   { label: "Confidence" },
+  { label: "Evaluate" },
   { label: "Diagnosis" },
 ];
 
 const CONFIDENCE_LEVELS = [
-  { id: "high", emoji: "😎", label: "High", color: "var(--color-success)", numeric: 5 },
-  { id: "medium", emoji: "🤔", label: "Medium", color: "var(--color-warning)", numeric: 3 },
-  { id: "low", emoji: "😟", label: "Low", color: "var(--color-error)", numeric: 1 },
+  { id: "high", emoji: "😎", label: "High", desc: "I'm sure this is right", color: "var(--color-success)", numeric: 5 },
+  { id: "medium", emoji: "🤔", label: "Medium", desc: "Somewhat certain", color: "var(--color-warning)", numeric: 3 },
+  { id: "low", emoji: "😟", label: "Low", desc: "I'm guessing", color: "var(--color-error)", numeric: 1 },
 ];
 
-/* ── Diagnosis UI Map — maps backend labels to frontend styling ── */
+/* ── Diagnosis UI Map ─────────────────────────────────────────── */
 const DIAGNOSIS_UI = {
-  // Backend label → frontend display
   conceptual_confusion: {
     type: "conceptual", cssClass: "diagnosis-conceptual",
-    icon: "🔴", label: "Conceptual Confusion", tag: "Needs attention",
+    icon: "🔴", label: "Conceptual Misunderstanding", tag: "Needs attention",
     confidenceReading: "You felt confident, but the answer was incorrect — this suggests a gap in understanding the core concept.",
     explanation: "When confidence is high but the answer is wrong, it typically means you've internalized an incorrect mental model. The underlying concept needs to be revisited.",
     confPercent: 90,
   },
   careless_mistake: {
     type: "careless", cssClass: "diagnosis-careless",
-    icon: "🟡", label: "Careless Mistake", tag: "Almost there",
-    confidenceReading: "You had some idea but weren't fully certain — and the answer slipped through the cracks.",
-    explanation: "Partial confidence with a wrong answer usually means you understand the topic at a surface level but missed a detail. Slow down and double-check.",
+    icon: "⚡", label: "Careless Mistake", tag: "Almost there",
+    confidenceReading: "You answered quickly and got it wrong — slow down and read the question fully.",
+    explanation: "A fast, incorrect answer usually means you understand the topic but missed a detail. Slow down and double-check.",
     confPercent: 55,
   },
   recall_issue: {
     type: "recall", cssClass: "diagnosis-recall",
     icon: "🔵", label: "Recall Issue", tag: "Revise this topic",
-    confidenceReading: "You weren't confident, and the answer confirms this — the concept hasn't been fully learned yet.",
-    explanation: "Low confidence paired with a wrong answer means this topic is in its early learning stage. Use spaced repetition to strengthen recall.",
+    confidenceReading: "You took a long time but still got it wrong — the concept hasn't stuck yet.",
+    explanation: "Spending time but still getting it wrong means this topic is in its early learning stage. Use spaced repetition to strengthen recall.",
     confPercent: 20,
   },
   low_confidence_gap: {
     type: "lowconf", cssClass: "diagnosis-lowconf",
-    icon: "🟣", label: "Low Confidence", tag: "Believe in yourself",
-    confidenceReading: "You got it right, but you didn't believe you would — your knowledge is ahead of your self-trust.",
-    explanation: "This is a confidence gap, not a knowledge gap. You knew the answer but doubted yourself. Practice under timed conditions to build self-trust.",
+    icon: "🟣", label: "Low Confidence Gap", tag: "Believe in yourself",
+    confidenceReading: "You weren't confident, and the answer was wrong — this topic needs focused study.",
+    explanation: "Low confidence with a wrong answer means the concept needs deliberate study. Use flashcards and spaced repetition.",
     confPercent: 25,
   },
   reinforcement_needed: {
     type: "mastered", cssClass: "diagnosis-mastered",
-    icon: "🟢", label: "Good Understanding", tag: "Solid",
-    confidenceReading: "You were moderately sure and got it right — you're on the right track.",
-    explanation: "You understand this topic but may not feel fully confident yet. A few more practice problems will cement this knowledge.",
+    icon: "🟢", label: "Reinforcement Needed", tag: "Almost solid",
+    confidenceReading: "You got it right but doubted yourself — your knowledge is ahead of your self-trust.",
+    explanation: "This is a confidence gap, not a knowledge gap. Practice under timed conditions to build self-trust.",
     confPercent: 65,
   },
   no_issue: {
     type: "mastered", cssClass: "diagnosis-mastered",
     icon: "✅", label: "Mastered", tag: "Nailed it",
     confidenceReading: "High confidence + correct answer — you truly understand this concept.",
-    explanation: "This is the goal state! You knew it and you knew that you knew it. Move on to harder variants or adjacent topics.",
+    explanation: "This is the goal state! You knew it and you knew that you knew it. Move on to harder variants.",
     confPercent: 95,
   },
 };
 
-/* ── Local fallback diagnosis (used if backend is unreachable) ── */
-function getLocalDiagnosis(isCorrect, confidence) {
+/* ── Reasoning quality UI for subjective answers ──────────────── */
+const REASONING_UI = {
+  strong: { label: "Strong Reasoning", icon: "🌟", color: "#059669", bg: "rgba(16,185,129,0.08)" },
+  partial: { label: "Partial Reasoning", icon: "🔶", color: "#d97706", bg: "rgba(245,158,11,0.08)" },
+  weak: { label: "Weak Reasoning", icon: "⚠️", color: "#dc2626", bg: "rgba(239,68,68,0.08)" },
+  off_topic: { label: "Off Topic", icon: "❌", color: "#991b1b", bg: "rgba(239,68,68,0.12)" },
+};
+
+/* ── Local fallback diagnosis ─────────────────────────────────── */
+function getLocalDiagnosis(isCorrect, confidence, responseTime) {
   if (isCorrect) {
     if (confidence === "high") return DIAGNOSIS_UI.no_issue;
     if (confidence === "medium") return DIAGNOSIS_UI.reinforcement_needed;
-    return DIAGNOSIS_UI.low_confidence_gap;
+    return DIAGNOSIS_UI.reinforcement_needed;
   }
+  // Priority: confidence-based first, then speed-based
   if (confidence === "high") return DIAGNOSIS_UI.conceptual_confusion;
-  if (confidence === "medium") return DIAGNOSIS_UI.careless_mistake;
-  return DIAGNOSIS_UI.recall_issue;
+  if (confidence === "low") return DIAGNOSIS_UI.low_confidence_gap;
+  // Medium confidence + wrong → check speed
+  if (responseTime < 10) return DIAGNOSIS_UI.careless_mistake;
+  if (responseTime > 30) return DIAGNOSIS_UI.recall_issue;
+  return DIAGNOSIS_UI.careless_mistake;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Quiz Page Component — Connected to Live Backend
+   Quiz Page — Redesigned: Confidence BEFORE Evaluation
    ═══════════════════════════════════════════════════════════════ */
 export default function QuizPage() {
   // ── State ──────────────────────────────────────────────────
@@ -90,11 +102,13 @@ export default function QuizPage() {
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
-  const [showResult, setShowResult] = useState(false);
+  const [subjectiveAnswer, setSubjectiveAnswer] = useState("");
+  const [selectedConfidence, setSelectedConfidence] = useState(null);
   const [answers, setAnswers] = useState([]);
   const [quizDone, setQuizDone] = useState(false);
   const [expandedReview, setExpandedReview] = useState(null);
   const [currentDiagnosis, setCurrentDiagnosis] = useState(null);
+  const [currentEvaluation, setCurrentEvaluation] = useState(null);
 
   // ── Backend state ─────────────────────────────────────────
   const [backendQuiz, setBackendQuiz] = useState(null);
@@ -104,32 +118,33 @@ export default function QuizPage() {
   const [error, setError] = useState(null);
   const [usingMockData, setUsingMockData] = useState(false);
   const answerStartTime = useRef(Date.now());
+  const [responseTime, setResponseTime] = useState(0);
 
   const currentQ = questions[questionIndex];
+  const isSubjective = currentQ?.type === "subjective";
 
-  // ── Fetch quiz from backend on goal select ────────────────
+  // ── Fetch quiz from backend ───────────────────────────────
   const fetchQuiz = useCallback(async (goalId) => {
     setLoading(true);
     setError(null);
     setUsingMockData(false);
 
     try {
-      // Find quiz by subject
       const quizList = await quizAPI.list({ subject: goalId });
 
       if (quizList && quizList.length > 0) {
-        // Get full quiz with questions
         const fullQuiz = await quizAPI.get(quizList[0].id);
         setBackendQuiz(fullQuiz);
 
-        // Transform backend questions to match frontend format
         const transformed = fullQuiz.questions
           .sort((a, b) => a.order - b.order)
           .map((q) => ({
             id: q.id,
+            type: q.question_type || "mcq",
             text: q.text,
+            correctAnswer: q.correct_answer || "",
             explanation: {
-              correctOption: q.options.find((o) => o.is_correct)?.text || "",
+              correctOption: q.options.find((o) => o.is_correct)?.text || q.correct_answer || "",
               explanation: q.explanation || "",
               steps: [],
               tip: "",
@@ -148,8 +163,6 @@ export default function QuizPage() {
     } catch (err) {
       console.warn("Backend unavailable, using mock data:", err.message);
       setUsingMockData(true);
-
-      // Fallback: use mock data
       const mockQuestions = QUESTIONS[goalId] || [];
       setQuestions(mockQuestions);
     } finally {
@@ -158,6 +171,7 @@ export default function QuizPage() {
   }, []);
 
   // ── Handlers ───────────────────────────────────────────────
+
   const handleGoalSelect = useCallback(
     (goal) => {
       setSelectedGoal(goal);
@@ -166,63 +180,74 @@ export default function QuizPage() {
       setAnswers([]);
       setQuizDone(false);
       setSelectedOption(null);
-      setShowResult(false);
+      setSubjectiveAnswer("");
+      setSelectedConfidence(null);
       setCurrentDiagnosis(null);
+      setCurrentEvaluation(null);
       answerStartTime.current = Date.now();
-
       fetchQuiz(goal.id);
     },
     [fetchQuiz]
   );
 
-  const handleOptionSelect = useCallback(
-    (optionId) => {
-      if (showResult) return;
-      setSelectedOption(optionId);
-      setShowResult(true);
+  /* Step 1 → Step 2: Student selects answer, then clicks "Rate Confidence" */
+  const handleProceedToConfidence = useCallback(() => {
+    // Validate that an answer was provided
+    if (isSubjective && subjectiveAnswer.trim() === "") return;
+    if (!isSubjective && selectedOption === null) return;
+    setCurrentStep(2);
+  }, [isSubjective, subjectiveAnswer, selectedOption]);
 
-      // Short delay then move to confidence step
-      setTimeout(() => {
-        setCurrentStep(2);
-      }, 1200);
-    },
-    [showResult]
-  );
-
+  /* Step 2 → Step 3: Student picks confidence, triggers evaluation */
   const handleConfidence = useCallback(
     async (level) => {
-      const option = currentQ.options.find((o) => o.id === selectedOption);
-      const isCorrect = option?.isCorrect || false;
-      const responseTime = (Date.now() - answerStartTime.current) / 1000;
+      setSelectedConfidence(level);
 
+      // Record response time — total deliberation (answer + confidence selection)
+      const elapsed = (Date.now() - answerStartTime.current) / 1000;
+      setResponseTime(elapsed);
+
+      // Evaluate correctness
+      let isCorrect;
+      if (isSubjective) {
+        // Case-insensitive exact match (trimmed)
+        const studentAns = subjectiveAnswer.trim().toLowerCase();
+        const correctAns = (currentQ.correctAnswer || "").trim().toLowerCase();
+        isCorrect = studentAns === correctAns || correctAns.includes(studentAns) || studentAns.includes(correctAns);
+      } else {
+        const option = currentQ.options.find((o) => o.id === selectedOption);
+        isCorrect = option?.isCorrect || false;
+      }
+
+      setCurrentEvaluation({ isCorrect });
       setDiagnosing(true);
+      setCurrentStep(3);
+
       let diagnosis;
+      let reasoningQuality = null;
 
       try {
-        // Call backend classification API
         const classResult = await mistakesAPI.classify({
           is_correct: isCorrect,
           confidence: level,
-          response_time_seconds: responseTime,
+          response_time_seconds: elapsed,
           question_id: currentQ.id,
           topic: selectedGoal?.label || "",
+          question_type: isSubjective ? "subjective" : "mcq",
+          student_answer: isSubjective ? subjectiveAnswer : undefined,
         });
 
-        // Map backend label to frontend UI
-        diagnosis = DIAGNOSIS_UI[classResult.label] || getLocalDiagnosis(isCorrect, level);
+        diagnosis = DIAGNOSIS_UI[classResult.label] || getLocalDiagnosis(isCorrect, level, elapsed);
 
-        // Merge backend suggestion into diagnosis
         if (classResult.suggestion) {
-          diagnosis = {
-            ...diagnosis,
-            explanation: classResult.suggestion,
-          };
+          diagnosis = { ...diagnosis, explanation: classResult.suggestion };
         }
+
+        reasoningQuality = classResult.reasoning_quality || null;
 
         // ── Store signals to backend (fire & forget) ──────
         const numericConf = CONFIDENCE_LEVELS.find((c) => c.id === level)?.numeric || 3;
 
-        // Record confidence
         confidenceAPI.record({
           learner_id: DEFAULT_LEARNER_ID,
           question_id: currentQ.id,
@@ -230,12 +255,11 @@ export default function QuizPage() {
           was_correct: isCorrect ? 1 : 0,
         }).catch(() => {});
 
-        // Record mistake to DB if wrong
         if (!isCorrect) {
           mistakesAPI.record({
             learner_id: DEFAULT_LEARNER_ID,
             question_id: currentQ.id,
-            selected_option_id: selectedOption,
+            selected_option_id: isSubjective ? "subjective" : selectedOption,
             mistake_type: classResult.label === "conceptual_confusion" ? "conceptual"
               : classResult.label === "careless_mistake" ? "careless"
               : classResult.label === "recall_issue" ? "knowledge_gap"
@@ -245,7 +269,6 @@ export default function QuizPage() {
           }).catch(() => {});
         }
 
-        // Store to vector memory (fire & forget)
         memoryAPI.storeMistake({
           learner_id: DEFAULT_LEARNER_ID,
           question_id: currentQ.id,
@@ -253,7 +276,7 @@ export default function QuizPage() {
           classification_label: classResult.label,
           confidence: level,
           is_correct: isCorrect,
-          response_time_seconds: responseTime,
+          response_time_seconds: elapsed,
         }).catch(() => {});
 
         memoryAPI.storeConfidence({
@@ -266,40 +289,44 @@ export default function QuizPage() {
 
       } catch (err) {
         console.warn("Classification API unavailable, using local diagnosis:", err.message);
-        diagnosis = getLocalDiagnosis(isCorrect, level);
+        diagnosis = getLocalDiagnosis(isCorrect, level, elapsed);
       }
 
       setDiagnosing(false);
 
       const answer = {
         questionId: currentQ.id,
-        selectedId: selectedOption,
+        selectedId: isSubjective ? "subjective" : selectedOption,
+        subjectiveAnswer: isSubjective ? subjectiveAnswer : null,
         isCorrect,
         confidence: level,
+        responseTime: elapsed,
         question: currentQ,
         diagnosis,
+        reasoningQuality,
+        isSubjective,
       };
 
       setAnswers((prev) => [...prev, answer]);
       setCurrentDiagnosis(diagnosis);
-      setCurrentStep(3);
     },
-    [currentQ, selectedOption, selectedGoal]
+    [currentQ, selectedOption, selectedGoal, subjectiveAnswer, isSubjective]
   );
 
   const handleDiagnosisContinue = useCallback(() => {
     if (questionIndex < questions.length - 1) {
       setQuestionIndex((i) => i + 1);
       setSelectedOption(null);
-      setShowResult(false);
+      setSubjectiveAnswer("");
+      setSelectedConfidence(null);
       setCurrentDiagnosis(null);
+      setCurrentEvaluation(null);
       setCurrentStep(1);
       answerStartTime.current = Date.now();
     } else {
       setQuizDone(true);
-      setCurrentStep(4);
+      setCurrentStep(5);
 
-      // Submit quiz results to backend (fire & forget)
       if (backendQuiz && !usingMockData) {
         quizAPI.submit(backendQuiz.id, {
           learner_id: DEFAULT_LEARNER_ID,
@@ -318,11 +345,13 @@ export default function QuizPage() {
     setSelectedGoal(null);
     setQuestionIndex(0);
     setSelectedOption(null);
-    setShowResult(false);
+    setSubjectiveAnswer("");
+    setSelectedConfidence(null);
     setAnswers([]);
     setQuizDone(false);
     setExpandedReview(null);
     setCurrentDiagnosis(null);
+    setCurrentEvaluation(null);
     setBackendQuiz(null);
     setQuestions([]);
     setUsingMockData(false);
@@ -332,11 +361,13 @@ export default function QuizPage() {
     setCurrentStep(1);
     setQuestionIndex(0);
     setSelectedOption(null);
-    setShowResult(false);
+    setSubjectiveAnswer("");
+    setSelectedConfidence(null);
     setAnswers([]);
     setQuizDone(false);
     setExpandedReview(null);
     setCurrentDiagnosis(null);
+    setCurrentEvaluation(null);
     answerStartTime.current = Date.now();
   }, []);
 
@@ -352,6 +383,10 @@ export default function QuizPage() {
     return "inactive";
   };
 
+  const hasValidAnswer = isSubjective
+    ? subjectiveAnswer.trim().length > 0
+    : selectedOption !== null;
+
   return (
     <>
       <Navbar />
@@ -359,7 +394,7 @@ export default function QuizPage() {
       <main className="quiz-page">
         <div className="quiz-page-inner">
 
-          {/* ── Step Indicator (4 steps) ────────────────────── */}
+          {/* ── Step Indicator (5 steps) ────────────────────── */}
           {!quizDone && (
             <div className="quiz-steps">
               {STEPS.map((step, i) => (
@@ -432,7 +467,7 @@ export default function QuizPage() {
             </div>
           )}
 
-          {/* ═══ STEP 1: Question Card ═══ */}
+          {/* ═══ STEP 1: Question Card — NO correct/wrong reveal ═══ */}
           {currentStep === 1 && !loading && currentQ && (
             <div className="question-stage" key={`q-${questionIndex}`}>
               {usingMockData && (
@@ -450,20 +485,25 @@ export default function QuizPage() {
                   Question {questionIndex + 1}{" "}
                   <span style={{ color: "var(--color-text-muted)" }}>/ {questions.length}</span>
                 </span>
-                <span style={{
-                  fontSize: "0.78rem", fontWeight: 600,
-                  padding: "0.3rem 0.8rem", borderRadius: "var(--radius-full)",
-                  background: selectedGoal?.lightBg, color: selectedGoal?.color,
-                }}>
-                  {selectedGoal?.label}
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  {isSubjective && (
+                    <span className="question-type-badge subjective-badge">✍️ Short Answer</span>
+                  )}
+                  <span style={{
+                    fontSize: "0.78rem", fontWeight: 600,
+                    padding: "0.3rem 0.8rem", borderRadius: "var(--radius-full)",
+                    background: selectedGoal?.lightBg, color: selectedGoal?.color,
+                  }}>
+                    {selectedGoal?.label}
+                  </span>
+                </div>
               </div>
 
               <div className="question-progress-track">
                 <div
                   className="question-progress-fill"
                   style={{
-                    width: `${((questionIndex + (showResult ? 1 : 0)) / questions.length) * 100}%`,
+                    width: `${((questionIndex) / questions.length) * 100}%`,
                     background: selectedGoal?.gradient,
                   }}
                 />
@@ -471,62 +511,78 @@ export default function QuizPage() {
 
               <div className="question-card">
                 <div className="question-text">{currentQ.text}</div>
-                <div className="option-grid">
-                  {currentQ.options.map((option, i) => {
-                    const letters = ["A", "B", "C", "D"];
-                    let className = "option-btn";
-                    if (showResult) {
-                      if (option.isCorrect) className += " option-correct";
-                      else if (option.id === selectedOption && !option.isCorrect)
-                        className += " option-wrong";
-                    } else if (option.id === selectedOption) {
-                      className += " option-selected";
-                    }
-                    return (
-                      <button
-                        key={option.id}
-                        className={className}
-                        onClick={() => handleOptionSelect(option.id)}
-                        disabled={showResult}
-                        style={showResult ? { cursor: "default" } : {}}
-                      >
-                        <span className="option-letter">{letters[i]}</span>
-                        <span>{option.text}</span>
-                      </button>
-                    );
-                  })}
-                </div>
 
-                {showResult && currentQ.explanation && (
-                  <div className="explanation-reveal">
-                    <h5>
-                      💡 {selectedOption && currentQ.options.find(o => o.id === selectedOption)?.isCorrect
-                        ? "Correct!" : "Not quite"}
-                    </h5>
-                    <p>{currentQ.explanation.explanation}</p>
-                    {currentQ.explanation.steps && currentQ.explanation.steps.length > 0 && (
-                      <ol className="explanation-steps">
-                        {currentQ.explanation.steps.map((step, i) => (
-                          <li key={i}>{step}</li>
-                        ))}
-                      </ol>
-                    )}
-                    {currentQ.explanation.tip && (
-                      <div className="explanation-tip">💡 {currentQ.explanation.tip}</div>
-                    )}
+                {/* MCQ Options — selection only, no green/red */}
+                {!isSubjective && (
+                  <div className="option-grid">
+                    {currentQ.options.map((option, i) => {
+                      const letters = ["A", "B", "C", "D"];
+                      let className = "option-btn";
+                      if (option.id === selectedOption) {
+                        className += " option-selected";
+                      }
+                      return (
+                        <button
+                          key={option.id}
+                          className={className}
+                          onClick={() => setSelectedOption(option.id)}
+                        >
+                          <span className="option-letter">{letters[i]}</span>
+                          <span>{option.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Subjective Input */}
+                {isSubjective && (
+                  <div className="subjective-input-wrap">
+                    <textarea
+                      className="subjective-textarea"
+                      placeholder="Type your answer here..."
+                      value={subjectiveAnswer}
+                      onChange={(e) => setSubjectiveAnswer(e.target.value)}
+                      rows={4}
+                    />
+                    <div className="subjective-hint">
+                      💡 Write a clear, concise answer. Quality of reasoning matters.
+                    </div>
                   </div>
                 )}
               </div>
+
+              {/* Proceed to Confidence button */}
+              <button
+                className="proceed-confidence-btn"
+                onClick={handleProceedToConfidence}
+                disabled={!hasValidAnswer}
+                style={{
+                  background: hasValidAnswer
+                    ? (selectedGoal?.gradient || "linear-gradient(135deg, #7c3aed, #a78bfa)")
+                    : "var(--color-bg-elevated)",
+                  color: hasValidAnswer ? "#fff" : "var(--color-text-muted)",
+                  cursor: hasValidAnswer ? "pointer" : "not-allowed",
+                }}
+              >
+                Rate Your Confidence
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
           )}
 
-          {/* ═══ STEP 2: Confidence Input ═══ */}
+          {/* ═══ STEP 2: Confidence Input (PRE-evaluation) ═══ */}
           {currentStep === 2 && (
             <div className="confidence-stage" key={`conf-${questionIndex}`}>
               <div className="confidence-card">
-                <div className="confidence-title">How confident do you feel?</div>
+                <div className="confidence-pre-label">
+                  🎯 Before we check your answer...
+                </div>
+                <div className="confidence-title">How confident are you?</div>
                 <div className="confidence-subtitle">
-                  Rate your certainty for the answer you just gave
+                  Be honest — this helps us understand your learning, not judge you
                 </div>
                 <div className="confidence-options">
                   {CONFIDENCE_LEVELS.map((level) => (
@@ -537,6 +593,7 @@ export default function QuizPage() {
                     >
                       <span className="confidence-emoji">{level.emoji}</span>
                       <span className="confidence-label">{level.label}</span>
+                      <span className="confidence-desc">{level.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -544,19 +601,104 @@ export default function QuizPage() {
             </div>
           )}
 
-          {/* ═══ STEP 3: Diagnosis Output ═══ */}
+          {/* ═══ STEP 3: Evaluation + Diagnosis (combined) ═══ */}
           {currentStep === 3 && diagnosing && (
             <div className="quiz-loading">
               <div className="quiz-loading-spinner" />
-              <p>Analyzing your answer...</p>
+              <p>Evaluating your answer...</p>
             </div>
           )}
 
-          {currentStep === 3 && !diagnosing && currentDiagnosis && (
-            <div className="diagnosis-stage" key={`diag-${questionIndex}`}>
-              <div className={`diagnosis-card ${currentDiagnosis.cssClass}`}>
+          {currentStep === 3 && !diagnosing && currentDiagnosis && currentEvaluation && (
+            <div className="evaluation-stage" key={`eval-${questionIndex}`}>
 
-                {/* Header — Icon + Type */}
+              {/* Correctness Reveal */}
+              <div className={`eval-result-banner ${currentEvaluation.isCorrect ? "eval-correct" : "eval-wrong"}`}>
+                <div className="eval-result-icon">
+                  {currentEvaluation.isCorrect ? "✅" : "❌"}
+                </div>
+                <div className="eval-result-text">
+                  <div className="eval-result-title">
+                    {currentEvaluation.isCorrect ? "Correct!" : "Incorrect"}
+                  </div>
+                  <div className="eval-result-sub">
+                    {currentEvaluation.isCorrect
+                      ? "Great job on this one!"
+                      : `The correct answer is: ${currentQ.explanation?.correctOption || ""}`}
+                  </div>
+                </div>
+                <div className="eval-meta-pills">
+                  <span className="eval-meta-pill">
+                    ⏱️ {responseTime.toFixed(1)}s
+                  </span>
+                  <span className="eval-meta-pill">
+                    {CONFIDENCE_LEVELS.find(c => c.id === selectedConfidence)?.emoji}{" "}
+                    {selectedConfidence} confidence
+                  </span>
+                </div>
+              </div>
+
+              {/* Student's answer display for subjective */}
+              {isSubjective && (
+                <div className="eval-subjective-answer">
+                  <div className="eval-section-label">Your Answer</div>
+                  <div className="eval-student-answer">{subjectiveAnswer}</div>
+                  {/* Reasoning quality badge */}
+                  {answers[answers.length - 1]?.reasoningQuality && (
+                    <div
+                      className="reasoning-quality-badge"
+                      style={{
+                        background: REASONING_UI[answers[answers.length - 1].reasoningQuality]?.bg,
+                        color: REASONING_UI[answers[answers.length - 1].reasoningQuality]?.color,
+                      }}
+                    >
+                      {REASONING_UI[answers[answers.length - 1].reasoningQuality]?.icon}{" "}
+                      {REASONING_UI[answers[answers.length - 1].reasoningQuality]?.label}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MCQ option reveal */}
+              {!isSubjective && (
+                <div className="eval-options-reveal">
+                  {currentQ.options.map((option, i) => {
+                    const letters = ["A", "B", "C", "D"];
+                    let cls = "option-btn eval-option";
+                    if (option.isCorrect) cls += " option-correct";
+                    else if (option.id === selectedOption && !option.isCorrect) cls += " option-wrong";
+                    return (
+                      <div key={option.id} className={cls} style={{ cursor: "default" }}>
+                        <span className="option-letter">{letters[i]}</span>
+                        <span>{option.text}</span>
+                        {option.isCorrect && <span className="eval-check">✓</span>}
+                        {option.id === selectedOption && !option.isCorrect && <span className="eval-cross">✗</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Explanation */}
+              {currentQ.explanation && (
+                <div className="explanation-reveal">
+                  <h5>💡 Explanation</h5>
+                  <p>{currentQ.explanation.explanation}</p>
+                  {currentQ.explanation.steps && currentQ.explanation.steps.length > 0 && (
+                    <ol className="explanation-steps">
+                      {currentQ.explanation.steps.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ol>
+                  )}
+                  {currentQ.explanation.tip && (
+                    <div className="explanation-tip">💡 {currentQ.explanation.tip}</div>
+                  )}
+                </div>
+              )}
+
+              {/* Diagnosis Card */}
+              <div className={`diagnosis-card ${currentDiagnosis.cssClass}`} style={{ marginTop: "1.25rem" }}>
                 <div className="diagnosis-header">
                   <div className="diagnosis-icon-ring">
                     {currentDiagnosis.icon}
@@ -569,10 +711,7 @@ export default function QuizPage() {
                   </span>
                 </div>
 
-                {/* Body — Confidence + Explanation */}
                 <div className="diagnosis-body">
-
-                  {/* Confidence interpretation */}
                   <div className="diagnosis-section">
                     <div className="diagnosis-section-label">Confidence Reading</div>
                     <div className="diagnosis-section-content">
@@ -591,7 +730,6 @@ export default function QuizPage() {
                     </div>
                   </div>
 
-                  {/* Explanation */}
                   <div className="diagnosis-section">
                     <div className="diagnosis-section-label">What this means</div>
                     <div className="diagnosis-explanation">
@@ -600,7 +738,6 @@ export default function QuizPage() {
                   </div>
                 </div>
 
-                {/* Continue button */}
                 <button
                   className="diagnosis-continue-btn"
                   onClick={handleDiagnosisContinue}
@@ -670,7 +807,7 @@ export default function QuizPage() {
                   </button>
                 </div>
 
-                {/* Per-question review with diagnosis tags */}
+                {/* Per-question review */}
                 <div className="review-list">
                   <h4 style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "0.75rem", color: "var(--color-text-secondary)" }}>
                     Question Breakdown
@@ -690,17 +827,17 @@ export default function QuizPage() {
                               ? a.question.text.slice(0, 80) + "..."
                               : a.question.text}
                           </div>
-                          <div className="review-q-conf">
-                            Confidence: <span style={{
+                          <div className="review-q-meta">
+                            <span className="review-q-conf" style={{
                               color: a.confidence === "high" ? "var(--color-success)"
                                 : a.confidence === "medium" ? "var(--color-warning)"
                                 : "var(--color-error)",
-                              fontWeight: 600,
                             }}>
-                              {a.confidence}
+                              {a.confidence} confidence
                             </span>
+                            <span className="review-q-time">⏱️ {a.responseTime.toFixed(1)}s</span>
+                            {a.isSubjective && <span className="review-q-type">✍️ Subjective</span>}
                           </div>
-                          {/* Diagnosis tag */}
                           {a.diagnosis && (
                             <div
                               className="review-diagnosis-tag"
@@ -720,6 +857,19 @@ export default function QuizPage() {
                               {a.diagnosis.icon} {a.diagnosis.label}
                             </div>
                           )}
+                          {/* Reasoning quality in review */}
+                          {a.reasoningQuality && REASONING_UI[a.reasoningQuality] && (
+                            <div
+                              className="review-diagnosis-tag"
+                              style={{
+                                background: REASONING_UI[a.reasoningQuality].bg,
+                                color: REASONING_UI[a.reasoningQuality].color,
+                                marginLeft: "0.25rem",
+                              }}
+                            >
+                              {REASONING_UI[a.reasoningQuality].icon} {REASONING_UI[a.reasoningQuality].label}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -733,6 +883,11 @@ export default function QuizPage() {
                                 <li key={j}>{step}</li>
                               ))}
                             </ol>
+                          )}
+                          {a.isSubjective && a.subjectiveAnswer && (
+                            <div className="eval-student-answer" style={{ marginTop: "0.75rem", fontSize: "0.82rem" }}>
+                              <strong>Your answer:</strong> {a.subjectiveAnswer}
+                            </div>
                           )}
                         </div>
                       )}

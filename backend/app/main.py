@@ -37,10 +37,18 @@ app = FastAPI(
 )
 
 # ── CORS — dynamic origins from env ─────────────────────────────────
-origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+_raw_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+origins = [o for o in _raw_origins if "*" not in o]
+# Build regex for wildcard patterns (e.g. https://*.vercel.app)
+_wildcard = [o for o in _raw_origins if "*" in o]
+_origin_regex = "|".join(
+    o.replace(".", r"\.").replace("*", ".*") for o in _wildcard
+) if _wildcard else None
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

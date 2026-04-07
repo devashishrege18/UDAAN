@@ -165,6 +165,25 @@ class MistakeClassificationEngine:
 
         meta = _LABEL_META[label]
 
+        # ── Reasoning quality heuristic for subjective questions ──
+        reasoning_quality = None
+        if req.question_type == "subjective" and req.student_answer is not None:
+            answer_len = len(req.student_answer.strip())
+            if req.is_correct and req.confidence == ConfidenceLevel.low and answer_len > 30:
+                reasoning_quality = "strong"    # knows it but doubts — deep thinker
+            elif req.is_correct and answer_len > 20:
+                reasoning_quality = "strong"
+            elif req.is_correct and answer_len <= 20:
+                reasoning_quality = "partial"   # correct but terse
+            elif not req.is_correct and req.confidence == ConfidenceLevel.high and answer_len < 15:
+                reasoning_quality = "weak"      # overconfident shallow attempt
+            elif not req.is_correct and answer_len > 30:
+                reasoning_quality = "partial"   # effort shown but wrong
+            elif not req.is_correct and answer_len <= 5:
+                reasoning_quality = "off_topic"  # barely attempted
+            else:
+                reasoning_quality = "weak"
+
         return ClassificationResult(
             label=label,
             display_label=meta["display_label"],
@@ -178,6 +197,8 @@ class MistakeClassificationEngine:
             speed_category=speed,
             question_id=req.question_id,
             topic=req.topic,
+            question_type=req.question_type or "mcq",
+            reasoning_quality=reasoning_quality,
         )
 
     # ── Batch classification ─────────────────────────────────────────

@@ -2,7 +2,7 @@
 Quiz Engine Service — business logic for quiz CRUD and grading.
 """
 from datetime import datetime
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, subqueryload
 
 from app.models.quiz import Quiz, Question, Option, QuizAttempt
 from app.schemas.quiz import QuizCreate, QuizSubmission
@@ -25,6 +25,8 @@ class QuizEngineService:
             question = Question(
                 quiz_id=quiz.id,
                 text=q_data.text,
+                question_type=q_data.question_type,
+                correct_answer=q_data.correct_answer,
                 explanation=q_data.explanation,
                 order=q_data.order,
             )
@@ -43,7 +45,7 @@ class QuizEngineService:
         return quiz
 
     def list_quizzes(self, subject=None, topic=None, difficulty=None) -> list[Quiz]:
-        query = self.db.query(Quiz)
+        query = self.db.query(Quiz).options(subqueryload(Quiz.questions))
         if subject:
             query = query.filter(Quiz.subject == subject)
         if topic:
@@ -58,7 +60,12 @@ class QuizEngineService:
         return quizzes
 
     def get_quiz(self, quiz_id: str) -> Quiz | None:
-        return self.db.query(Quiz).filter(Quiz.id == quiz_id).first()
+        return (
+            self.db.query(Quiz)
+            .options(subqueryload(Quiz.questions).subqueryload(Question.options))
+            .filter(Quiz.id == quiz_id)
+            .first()
+        )
 
     def grade_quiz(self, quiz_id: str, submission: QuizSubmission):
         quiz = self.get_quiz(quiz_id)

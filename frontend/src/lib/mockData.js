@@ -45,6 +45,7 @@ export const QUESTIONS = {
   aptitude: [
     {
       id: "apt-1",
+      type: "mcq",
       text: "A train running at 72 km/h crosses a pole in 15 seconds. What is the length of the train?",
       options: [
         { id: "a1", text: "200 m" },
@@ -65,6 +66,7 @@ export const QUESTIONS = {
     },
     {
       id: "apt-2",
+      type: "mcq",
       text: "If the day after tomorrow is Wednesday, what day was it yesterday?",
       options: [
         { id: "b1", text: "Sunday", isCorrect: true },
@@ -86,6 +88,7 @@ export const QUESTIONS = {
     },
     {
       id: "apt-3",
+      type: "mcq",
       text: "A is twice as good a workman as B. Together they finish a piece of work in 14 days. In how many days can A alone finish the work?",
       options: [
         { id: "c1", text: "18 days" },
@@ -107,6 +110,7 @@ export const QUESTIONS = {
     },
     {
       id: "apt-4",
+      type: "mcq",
       text: "What comes next in the series: 2, 6, 12, 20, 30, ?",
       options: [
         { id: "d1", text: "40" },
@@ -128,6 +132,7 @@ export const QUESTIONS = {
     },
     {
       id: "apt-5",
+      type: "mcq",
       text: "In a mixture of 60 litres, the ratio of milk to water is 2:1. How much water must be added to make the ratio 1:2?",
       options: [
         { id: "e1", text: "40 litres" },
@@ -147,11 +152,30 @@ export const QUESTIONS = {
         tip: "In ratio problems, only one component changes — keep the fixed quantity constant.",
       },
     },
+    {
+      id: "apt-6",
+      type: "subjective",
+      text: "A pipe can fill a tank in 6 hours. A second pipe can drain the tank in 8 hours. If both are opened together, how long will it take to fill the tank? Explain your reasoning.",
+      correctAnswer: "24 hours",
+      options: [],
+      explanation: {
+        correctOption: "24 hours",
+        explanation: "Fill rate = 1/6 per hour. Drain rate = 1/8 per hour. Net rate = 1/6 − 1/8 = 1/24 per hour. Time = 24 hours.",
+        steps: [
+          "Fill rate = 1/6 tank per hour",
+          "Drain rate = 1/8 tank per hour",
+          "Net rate = 1/6 − 1/8 = (4−3)/24 = 1/24",
+          "Time to fill = 1 ÷ (1/24) = 24 hours",
+        ],
+        tip: "Subtract drain rates from fill rates to get the net rate.",
+      },
+    },
   ],
 
   coding: [
     {
       id: "cod-1",
+      type: "mcq",
       text: "What is the time complexity of binary search on a sorted array of n elements?",
       options: [
         { id: "f1", text: "O(n)" },
@@ -173,6 +197,7 @@ export const QUESTIONS = {
     },
     {
       id: "cod-2",
+      type: "mcq",
       text: "Which data structure uses LIFO (Last In, First Out) principle?",
       options: [
         { id: "g1", text: "Queue" },
@@ -193,6 +218,7 @@ export const QUESTIONS = {
     },
     {
       id: "cod-3",
+      type: "mcq",
       text: "What will be the output?\n\nlet x = [1, 2, 3];\nlet y = x;\ny.push(4);\nconsole.log(x.length);",
       options: [
         { id: "h1", text: "3" },
@@ -214,6 +240,7 @@ export const QUESTIONS = {
     },
     {
       id: "cod-4",
+      type: "mcq",
       text: "Which sorting algorithm has the best worst-case time complexity?",
       options: [
         { id: "i1", text: "Quick Sort" },
@@ -235,6 +262,7 @@ export const QUESTIONS = {
     },
     {
       id: "cod-5",
+      type: "mcq",
       text: "What does the 'this' keyword refer to inside an arrow function in JavaScript?",
       options: [
         { id: "j1", text: "The function itself" },
@@ -254,11 +282,29 @@ export const QUESTIONS = {
         tip: "Use arrow functions inside methods to avoid losing 'this' context in callbacks.",
       },
     },
+    {
+      id: "cod-6",
+      type: "subjective",
+      text: "Explain the difference between == and === in JavaScript. When would you use each?",
+      correctAnswer: "=== checks both value and type without coercion, == checks value with type coercion",
+      options: [],
+      explanation: {
+        correctOption: "=== is strict equality (no type coercion), == is loose equality (with type coercion)",
+        explanation: "=== (strict equality) compares both value and type without any conversion. == (loose equality) converts operands to the same type before comparing. Always prefer === to avoid unexpected coercion bugs.",
+        steps: [
+          "== converts types before comparing: '5' == 5 is true",
+          "=== does not convert: '5' === 5 is false",
+          "Use === for predictable, bug-free comparisons",
+        ],
+        tip: "Default to === in all comparisons. Only use == when you explicitly want type coercion.",
+      },
+    },
   ],
 
   mathematics: [
     {
       id: "mat-1",
+      type: "mcq",
       text: "What is the derivative of x³ + 3x² - 5x + 2?",
       options: [
         { id: "k1", text: "3x² + 6x - 5", isCorrect: true },
@@ -281,6 +327,7 @@ export const QUESTIONS = {
     },
     {
       id: "mat-2",
+      type: "mcq",
       text: "If sin(θ) = 3/5, what is cos(θ) for θ in the first quadrant?",
       options: [
         { id: "l1", text: "3/5" },
@@ -303,6 +350,7 @@ export const QUESTIONS = {
     },
     {
       id: "mat-3",
+      type: "mcq",
       text: "What is the integral of 2x dx?",
       options: [
         { id: "m1", text: "x² + C", isCorrect: true },
@@ -324,6 +372,7 @@ export const QUESTIONS = {
     },
     {
       id: "mat-4",
+      type: "mcq",
       text: "What is the sum of the first 20 terms of the arithmetic series 3, 7, 11, 15, ...?",
       options: [
         { id: "n1", text: "780" },
@@ -345,6 +394,7 @@ export const QUESTIONS = {
     },
     {
       id: "mat-5",
+      type: "mcq",
       text: "What are the roots of the equation x² - 5x + 6 = 0?",
       options: [
         { id: "o1", text: "x = 1, x = 6" },
@@ -364,11 +414,29 @@ export const QUESTIONS = {
         tip: "For x² + bx + c, find two numbers with product = c and sum = b.",
       },
     },
+    {
+      id: "mat-6",
+      type: "subjective",
+      text: "What is the geometric interpretation of the derivative of a function at a point? Explain briefly.",
+      correctAnswer: "The slope of the tangent line to the curve at that point",
+      options: [],
+      explanation: {
+        correctOption: "Slope of the tangent line at the point",
+        explanation: "The derivative f'(a) gives the slope of the tangent line to y = f(x) at x = a. It represents the instantaneous rate of change of the function at that point.",
+        steps: [
+          "The derivative measures how fast the function changes",
+          "Geometrically, it equals the slope of the tangent line",
+          "f'(a) = lim(h→0) [f(a+h) - f(a)] / h",
+        ],
+        tip: "Think of zooming in on the curve until it looks like a straight line — that line's slope is the derivative.",
+      },
+    },
   ],
 
   placement: [
     {
       id: "plc-1",
+      type: "mcq",
       text: "What is the difference between a process and a thread?",
       options: [
         { id: "p1", text: "Threads share memory space; processes don't", isCorrect: true },
@@ -390,6 +458,7 @@ export const QUESTIONS = {
     },
     {
       id: "plc-2",
+      type: "mcq",
       text: "Which of the following is NOT a pillar of Object-Oriented Programming?",
       options: [
         { id: "q1", text: "Encapsulation" },
@@ -411,6 +480,7 @@ export const QUESTIONS = {
     },
     {
       id: "plc-3",
+      type: "mcq",
       text: "What is the output of: SELECT COUNT(*) FROM employees WHERE salary > 50000 AND department = 'Engineering';",
       options: [
         { id: "r1", text: "All employees with salary > 50000" },
@@ -432,6 +502,7 @@ export const QUESTIONS = {
     },
     {
       id: "plc-4",
+      type: "mcq",
       text: "In networking, which layer of the OSI model does TCP operate at?",
       options: [
         { id: "s1", text: "Network Layer" },
@@ -453,6 +524,7 @@ export const QUESTIONS = {
     },
     {
       id: "plc-5",
+      type: "mcq",
       text: "What is the worst-case time complexity of searching in a hash table?",
       options: [
         { id: "t1", text: "O(1)" },
@@ -470,6 +542,24 @@ export const QUESTIONS = {
           "Searching that list is O(n)",
         ],
         tip: "Hash tables are O(1) average but O(n) worst case. A good hash function minimizes collisions.",
+      },
+    },
+    {
+      id: "plc-6",
+      type: "subjective",
+      text: "What is the difference between TCP and UDP? When would you choose one over the other?",
+      correctAnswer: "TCP is reliable and ordered, UDP is fast and connectionless",
+      options: [],
+      explanation: {
+        correctOption: "TCP provides reliable, ordered delivery; UDP is faster but unreliable",
+        explanation: "TCP guarantees delivery, ordering, and error checking via a 3-way handshake and acknowledgments. UDP skips this overhead for speed. Use TCP for web/email, UDP for streaming/gaming.",
+        steps: [
+          "TCP: connection-oriented, reliable, ordered, slower",
+          "UDP: connectionless, unreliable, unordered, faster",
+          "TCP for: HTTP, email, file transfer",
+          "UDP for: video streaming, online gaming, DNS",
+        ],
+        tip: "If you need every packet to arrive in order, use TCP. If speed matters more than reliability, use UDP.",
       },
     },
   ],

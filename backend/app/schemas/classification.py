@@ -43,6 +43,13 @@ class ClassificationRequest(BaseModel):
     topic: Optional[str] = Field(
         None, description="Optional topic/subject for context"
     )
+    question_type: Optional[str] = Field(
+        "mcq", description="Question type: mcq | subjective"
+    )
+    student_answer: Optional[str] = Field(
+        None, description="Student's text answer (for subjective questions)"
+    )
+
 
 
 # ── Response ─────────────────────────────────────────────────────────
@@ -75,6 +82,10 @@ class ClassificationResult(BaseModel):
     )
     question_id: Optional[str] = None
     topic: Optional[str] = None
+    question_type: Optional[str] = "mcq"
+    reasoning_quality: Optional[str] = Field(
+        None, description="Reasoning quality for subjective answers: strong | partial | weak | off_topic"
+    )
 
 
 # ── Batch ────────────────────────────────────────────────────────────
