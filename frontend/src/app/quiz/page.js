@@ -77,6 +77,81 @@ const REASONING_UI = {
   off_topic: { label: "Off Topic", icon: "❌", color: "#991b1b", bg: "rgba(239,68,68,0.12)" },
 };
 
+/* ── Time-based Confidence ─────────────────────────────────────── */
+const TIME_CONFIDENCE_LEVELS = {
+  high: { id: "high", emoji: "⚡", label: "Fast & Confident", color: "#059669" },
+  medium: { id: "medium", emoji: "🤔", label: "Moderate Pace", color: "#d97706" },
+  low: { id: "low", emoji: "🐢", label: "Slow & Uncertain", color: "#dc2626" },
+};
+
+function getTimeConfidence(seconds) {
+  if (seconds < 10) return "high";
+  if (seconds <= 25) return "medium";
+  return "low";
+}
+
+/* ── Celebrity Profiles ───────────────────────────────────────── */
+const CELEBRITY_PROFILES = [
+  {
+    name: "Jeff Bezos", emoji: "🚀", trait: "Decisive Risk-Taker",
+    desc: "Makes fast, high-conviction decisions. Believes in 'disagree and commit.'",
+    pattern: { speed: "fast", confidence: "high", accuracy: "high" },
+    gradient: "linear-gradient(135deg, #f59e0b, #d97706)",
+    quote: "If you decide that you're going to do only the things you know are going to work, you're going to leave a lot of opportunity on the table.",
+  },
+  {
+    name: "Elon Musk", emoji: "⚡", trait: "First-Principles Thinker",
+    desc: "Tackles problems from the ground up. High confidence, loves hard challenges.",
+    pattern: { speed: "fast", confidence: "high", accuracy: "medium" },
+    gradient: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
+    quote: "When something is important enough, you do it even if the odds are not in your favor.",
+  },
+  {
+    name: "Sundar Pichai", emoji: "🧘", trait: "Calm Strategist",
+    desc: "Thoughtful, methodical, balances speed with precision. Rarely rushes.",
+    pattern: { speed: "medium", confidence: "medium", accuracy: "high" },
+    gradient: "linear-gradient(135deg, #10b981, #059669)",
+    quote: "A person who is happy is not because everything is right in his life. He is happy because his attitude towards everything in his life is right.",
+  },
+  {
+    name: "Ratan Tata", emoji: "🕊️", trait: "Patient Visionary",
+    desc: "Takes time to think deeply. Low ego, high wisdom. Plays the long game.",
+    pattern: { speed: "slow", confidence: "medium", accuracy: "high" },
+    gradient: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
+    quote: "Take the stones people throw at you, and use them to build a monument.",
+  },
+  {
+    name: "Oprah Winfrey", emoji: "✨", trait: "Intuitive Leader",
+    desc: "Trusts gut instinct, high emotional intelligence. Confident under pressure.",
+    pattern: { speed: "medium", confidence: "high", accuracy: "medium" },
+    gradient: "linear-gradient(135deg, #ec4899, #be185d)",
+    quote: "The biggest adventure you can take is to live the life of your dreams.",
+  },
+];
+
+function matchCelebrity(answers) {
+  if (!answers || answers.length === 0) return CELEBRITY_PROFILES[2];
+  const avgTime = answers.reduce((s, a) => s + a.responseTime, 0) / answers.length;
+  const accuracy = answers.filter((a) => a.isCorrect).length / answers.length;
+  const confMap = { high: 3, medium: 2, low: 1 };
+  const avgConf = answers.reduce((s, a) => s + (confMap[a.confidence] || 2), 0) / answers.length;
+  const speed = avgTime < 12 ? "fast" : avgTime <= 25 ? "medium" : "slow";
+  const confLevel = avgConf >= 2.5 ? "high" : avgConf >= 1.5 ? "medium" : "low";
+  const accLevel = accuracy >= 0.7 ? "high" : accuracy >= 0.4 ? "medium" : "low";
+  let bestMatch = CELEBRITY_PROFILES[0];
+  let bestScore = -1;
+  for (const celeb of CELEBRITY_PROFILES) {
+    let score = 0;
+    if (celeb.pattern.speed === speed) score += 3;
+    if (celeb.pattern.confidence === confLevel) score += 2;
+    if (celeb.pattern.accuracy === accLevel) score += 2;
+    if (score > bestScore) { bestScore = score; bestMatch = celeb; }
+  }
+  return bestMatch;
+}
+
+const QUIZ_TIME_LIMIT = 300; // 5 minutes
+
 /* ── Local fallback diagnosis ─────────────────────────────────── */
 function getLocalDiagnosis(isCorrect, confidence, responseTime) {
   if (isCorrect) {
@@ -120,8 +195,37 @@ export default function QuizPage() {
   const answerStartTime = useRef(Date.now());
   const [responseTime, setResponseTime] = useState(0);
 
+  // ── Timer & celebrity state ───────────────────────────────
+  const [timeRemaining, setTimeRemaining] = useState(QUIZ_TIME_LIMIT);
+  const [quizTimerActive, setQuizTimerActive] = useState(false);
+  const [showCelebrityMatch, setShowCelebrityMatch] = useState(false);
+  const [matchedCelebrity, setMatchedCelebrity] = useState(null);
+
   const currentQ = questions[questionIndex];
   const isSubjective = currentQ?.type === "subjective";
+
+  // ── Answers ref for timer auto-submit ─────────────────────
+  const answersRef = useRef(answers);
+  useEffect(() => { answersRef.current = answers; }, [answers]);
+
+  // ── Countdown timer ──────────────────────────────────────────
+  useEffect(() => {
+    if (!quizTimerActive || quizDone) return;
+    if (timeRemaining <= 0) {
+      setQuizDone(true);
+      setCurrentStep(5);
+      setQuizTimerActive(false);
+      setMatchedCelebrity(matchCelebrity(answersRef.current));
+      return;
+    }
+    const id = setInterval(() => {
+      setTimeRemaining((t) => {
+        if (t <= 1) { clearInterval(id); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [quizTimerActive, timeRemaining, quizDone]);
 
   // ── Fetch quiz from backend ───────────────────────────────
   const fetchQuiz = useCallback(async (goalId) => {
@@ -185,6 +289,10 @@ export default function QuizPage() {
       setCurrentDiagnosis(null);
       setCurrentEvaluation(null);
       answerStartTime.current = Date.now();
+      setTimeRemaining(QUIZ_TIME_LIMIT);
+      setQuizTimerActive(true);
+      setShowCelebrityMatch(false);
+      setMatchedCelebrity(null);
       fetchQuiz(goal.id);
     },
     [fetchQuiz]
@@ -206,6 +314,7 @@ export default function QuizPage() {
       // Record response time — total deliberation (answer + confidence selection)
       const elapsed = (Date.now() - answerStartTime.current) / 1000;
       setResponseTime(elapsed);
+      const timeConf = getTimeConfidence(elapsed);
 
       // Evaluate correctness
       let isCorrect;
@@ -300,6 +409,7 @@ export default function QuizPage() {
         subjectiveAnswer: isSubjective ? subjectiveAnswer : null,
         isCorrect,
         confidence: level,
+        timeConfidence: timeConf,
         responseTime: elapsed,
         question: currentQ,
         diagnosis,
@@ -326,6 +436,8 @@ export default function QuizPage() {
     } else {
       setQuizDone(true);
       setCurrentStep(5);
+      setQuizTimerActive(false);
+      setMatchedCelebrity(matchCelebrity(answers));
 
       if (backendQuiz && !usingMockData) {
         quizAPI.submit(backendQuiz.id, {
@@ -355,6 +467,10 @@ export default function QuizPage() {
     setBackendQuiz(null);
     setQuestions([]);
     setUsingMockData(false);
+    setTimeRemaining(QUIZ_TIME_LIMIT);
+    setQuizTimerActive(false);
+    setShowCelebrityMatch(false);
+    setMatchedCelebrity(null);
   }, []);
 
   const handleRetry = useCallback(() => {
@@ -369,6 +485,10 @@ export default function QuizPage() {
     setCurrentDiagnosis(null);
     setCurrentEvaluation(null);
     answerStartTime.current = Date.now();
+    setTimeRemaining(QUIZ_TIME_LIMIT);
+    setQuizTimerActive(true);
+    setShowCelebrityMatch(false);
+    setMatchedCelebrity(null);
   }, []);
 
   // ── Derived ────────────────────────────────────────────────
@@ -424,6 +544,22 @@ export default function QuizPage() {
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* ── Quiz Timer Bar ────────────────────────────── */}
+          {quizTimerActive && !quizDone && currentStep >= 1 && (
+            <div className={`quiz-timer-bar ${timeRemaining <= 30 ? "timer-critical" : timeRemaining <= 60 ? "timer-warning" : ""}`}>
+              <div className="timer-icon">⏱️</div>
+              <div className="timer-track">
+                <div
+                  className="timer-fill"
+                  style={{ width: `${(timeRemaining / QUIZ_TIME_LIMIT) * 100}%` }}
+                />
+              </div>
+              <div className="timer-display">
+                {Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, "0")}
+              </div>
             </div>
           )}
 
@@ -631,9 +767,15 @@ export default function QuizPage() {
                   <span className="eval-meta-pill">
                     ⏱️ {responseTime.toFixed(1)}s
                   </span>
-                  <span className="eval-meta-pill">
-                    {CONFIDENCE_LEVELS.find(c => c.id === selectedConfidence)?.emoji}{" "}
-                    {selectedConfidence} confidence
+                  <span className="eval-meta-pill" title="Your self-rated confidence">
+                    🎯 Self: {selectedConfidence}
+                  </span>
+                  <span className="eval-meta-pill eval-time-conf" title="Based on response time" style={{
+                    background: TIME_CONFIDENCE_LEVELS[getTimeConfidence(responseTime)]?.color + "14",
+                    color: TIME_CONFIDENCE_LEVELS[getTimeConfidence(responseTime)]?.color,
+                  }}>
+                    {TIME_CONFIDENCE_LEVELS[getTimeConfidence(responseTime)]?.emoji}{" "}
+                    Time: {getTimeConfidence(responseTime)}
                   </span>
                 </div>
               </div>
@@ -794,6 +936,31 @@ export default function QuizPage() {
                         : "Every expert was once a beginner. Review the explanations and try again."}
                 </div>
 
+                {/* ── Time & Dual Confidence Summary ──────── */}
+                <div className="results-time-stats">
+                  <div className="time-stat-item">
+                    <span className="time-stat-icon">⏱️</span>
+                    <span className="time-stat-label">Total Time</span>
+                    <span className="time-stat-value">
+                      {Math.floor((QUIZ_TIME_LIMIT - timeRemaining) / 60)}m {(QUIZ_TIME_LIMIT - timeRemaining) % 60}s
+                    </span>
+                  </div>
+                  <div className="time-stat-item">
+                    <span className="time-stat-icon">⚡</span>
+                    <span className="time-stat-label">Avg / Question</span>
+                    <span className="time-stat-value">
+                      {total > 0 ? (answers.reduce((s, a) => s + a.responseTime, 0) / total).toFixed(1) : 0}s
+                    </span>
+                  </div>
+                  <div className="time-stat-item">
+                    <span className="time-stat-icon">🎯</span>
+                    <span className="time-stat-label">Self vs Time Match</span>
+                    <span className="time-stat-value">
+                      {total > 0 ? Math.round(answers.filter((a) => a.confidence === a.timeConfidence).length / total * 100) : 0}%
+                    </span>
+                  </div>
+                </div>
+
                 <div className="results-actions">
                   <button className="results-btn results-btn-primary" onClick={handleRetry}>
                     Try Again
@@ -805,6 +972,53 @@ export default function QuizPage() {
                   <button className="results-btn results-btn-ghost" onClick={handleRestart}>
                     Change Topic
                   </button>
+                </div>
+
+                {/* ── Celebrity Comparison ──────────────── */}
+                <div className="celebrity-section">
+                  <button
+                    className="celebrity-toggle-btn"
+                    onClick={() => setShowCelebrityMatch(!showCelebrityMatch)}
+                  >
+                    <span>🌟 Compare With Visionaries</span>
+                    <svg
+                      width="16" height="16" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                      style={{ transform: showCelebrityMatch ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s ease" }}
+                    >
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  {showCelebrityMatch && matchedCelebrity && (
+                    <div className="celebrity-match-reveal">
+                      <div className="celebrity-match-label">Your Thinking Style Matches</div>
+
+                      <div className="celebrity-matched-card" style={{ background: matchedCelebrity.gradient }}>
+                        <div className="celebrity-avatar">{matchedCelebrity.emoji}</div>
+                        <div className="celebrity-name">{matchedCelebrity.name}</div>
+                        <div className="celebrity-trait">{matchedCelebrity.trait}</div>
+                        <div className="celebrity-desc">{matchedCelebrity.desc}</div>
+                        <div className="celebrity-quote">"{matchedCelebrity.quote}"</div>
+                      </div>
+
+                      <div className="celebrity-grid">
+                        {CELEBRITY_PROFILES.filter((c) => c.name !== matchedCelebrity.name).map((celeb) => (
+                          <div key={celeb.name} className="celebrity-mini-card">
+                            <div className="celebrity-mini-avatar" style={{ background: celeb.gradient }}>
+                              {celeb.emoji}
+                            </div>
+                            <div className="celebrity-mini-name">{celeb.name}</div>
+                            <div className="celebrity-mini-trait">{celeb.trait}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="celebrity-disclaimer">
+                        ✨ Fun comparison based on your answering patterns — speed, confidence & accuracy!
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Per-question review */}
@@ -833,7 +1047,12 @@ export default function QuizPage() {
                                 : a.confidence === "medium" ? "var(--color-warning)"
                                 : "var(--color-error)",
                             }}>
-                              {a.confidence} confidence
+                              🎯 {a.confidence}
+                            </span>
+                            <span className="review-q-conf" style={{
+                              color: TIME_CONFIDENCE_LEVELS[a.timeConfidence]?.color || "var(--color-text-muted)",
+                            }}>
+                              {TIME_CONFIDENCE_LEVELS[a.timeConfidence]?.emoji} {a.timeConfidence || "—"}
                             </span>
                             <span className="review-q-time">⏱️ {a.responseTime.toFixed(1)}s</span>
                             {a.isSubjective && <span className="review-q-type">✍️ Subjective</span>}
