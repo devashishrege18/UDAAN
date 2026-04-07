@@ -1,5 +1,8 @@
 # 🚀 UDAAN — Adaptive Learning Companion
 
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-udaan--companion.vercel.app-blue?style=for-the-badge)](https://udaan-companion.vercel.app)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-black?style=for-the-badge&logo=vercel)](https://udaan-companion.vercel.app)
+
 > **Understanding mistakes, guiding progress — your path to mastery.**
 
 UDAAN is an intelligent, full-stack adaptive learning platform that diagnoses *why* a student gets a question wrong — not just *that* they did. By combining **confidence tracking**, **response-time analysis**, and **rule-based mistake classification**, UDAAN provides real-time, personalized feedback that helps learners understand their own learning patterns and improve faster.

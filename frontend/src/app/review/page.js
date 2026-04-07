@@ -238,12 +238,10 @@ export default function ReviewPage() {
                 >
                   {item.icon}
                 </div>
-                <div>
-                  <div className="insight-count" style={{ color: item.color }}>
-                    {item.count}
-                  </div>
-                  <div className="insight-label">{item.label}</div>
+                <div className="insight-count" style={{ color: item.color }}>
+                  {item.count}
                 </div>
+                <div className="insight-label">{item.label}</div>
               </div>
             ))}
           </div>
