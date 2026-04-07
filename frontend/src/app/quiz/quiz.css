@@ -163,6 +163,7 @@
 .goal-label {
   font-size: 1.05rem;
   font-weight: 700;
+  font-family: var(--font-heading);
   color: var(--color-text);
   margin-bottom: 0.35rem;
 }
@@ -410,6 +411,7 @@
 .confidence-title {
   font-size: 1.3rem;
   font-weight: 800;
+  font-family: var(--font-heading);
   color: var(--color-text);
   margin-bottom: 0.4rem;
 }
@@ -552,6 +554,7 @@
 .eval-result-title {
   font-size: 1.15rem;
   font-weight: 800;
+  font-family: var(--font-heading);
   color: var(--color-text);
   margin-bottom: 0.15rem;
 }
@@ -687,6 +690,7 @@
 .results-message {
   font-size: 1.3rem;
   font-weight: 700;
+  font-family: var(--font-heading);
   color: var(--color-text);
   margin-bottom: 0.5rem;
 }
@@ -968,6 +972,7 @@
 .diagnosis-type-label {
   font-size: 1.2rem;
   font-weight: 800;
+  font-family: var(--font-heading);
   margin-bottom: 0.2rem;
   letter-spacing: -0.01em;
 }
@@ -1226,8 +1231,10 @@
   text-align: center;
   font-size: clamp(1.3rem, 3vw, 1.6rem);
   font-weight: 800;
+  font-family: var(--font-heading);
   color: var(--color-text);
   margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
 }
 
 .quiz-page-sub {

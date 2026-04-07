@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════
-   UDAAN — Design System — Light Theme with Purple Accents
+   UDAAN — Design System — Premium Light Theme with Purple Accents
    ═══════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 /* ── Design Tokens ───────────────────────────────────────────── */
 :root {
@@ -40,8 +40,9 @@
   --color-text-secondary: #64607a;
   --color-text-muted: #9e99b0;
 
-  /* Typography */
-  --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Typography — Premium Duo */
+  --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -80,6 +81,7 @@
   --shadow-lg: 0 8px 32px rgba(124,58,237,0.12);
   --shadow-btn: 0 4px 20px rgba(124,58,237,0.30);
   --shadow-btn-hover: 0 6px 28px rgba(124,58,237,0.40);
+  --shadow-glow: 0 0 40px rgba(124,58,237,0.15);
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -110,6 +112,11 @@ body {
   overflow-x: hidden;
 }
 
+/* All headings use the display font */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+}
+
 a {
   color: var(--color-primary);
   text-decoration: none;
@@ -138,7 +145,11 @@ button { font-family: inherit; cursor: pointer; }
   padding: 0 var(--space-6);
 }
 
-/* ── Animations ──────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   Animations
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Core Fade/Slide ─────────────────────────────────────────── */
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(30px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -165,6 +176,162 @@ button { font-family: inherit; cursor: pointer; }
   100% { background-position: 0% 50%; }
 }
 
+/* ── Bird Flight Animation ───────────────────────────────────── */
+@keyframes birdFly {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  15% {
+    transform: translate(30px, -120px) rotate(-5deg) scale(0.7);
+  }
+  30% {
+    transform: translate(-20px, -260px) rotate(5deg) scale(0.8);
+  }
+  45% {
+    transform: translate(40px, -400px) rotate(-8deg) scale(0.85);
+  }
+  60% {
+    transform: translate(-10px, -520px) rotate(3deg) scale(0.9);
+  }
+  75% {
+    transform: translate(20px, -620px) rotate(-3deg) scale(0.95);
+  }
+  90% {
+    transform: translate(5px, -690px) rotate(1deg) scale(1);
+  }
+  100% {
+    transform: translate(0, -720px) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes wingFlap {
+  0%, 100% { transform: scaleY(1); }
+  25%      { transform: scaleY(0.6); }
+  50%      { transform: scaleY(1); }
+  75%      { transform: scaleY(0.7); }
+}
+
+@keyframes birdSettle {
+  0%   { transform: translate(0, -720px) rotate(0deg) scale(1); }
+  30%  { transform: translate(0, -730px) rotate(-2deg) scale(1.02); }
+  60%  { transform: translate(0, -718px) rotate(1deg) scale(0.98); }
+  100% { transform: translate(0, -720px) rotate(0deg) scale(1); }
+}
+
+@keyframes birdIdle {
+  0%, 100% { transform: translate(0, -720px) rotate(0deg); }
+  50%      { transform: translate(0, -724px) rotate(0.5deg); }
+}
+
+/* ── Shimmer / Glow ──────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%      { opacity: 0.8; transform: scale(1.1); }
+}
+
+@keyframes orbFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25%      { transform: translate(30px, -20px) scale(1.05); }
+  50%      { transform: translate(-10px, -40px) scale(0.95); }
+  75%      { transform: translate(-30px, -15px) scale(1.02); }
+}
+
+@keyframes orbFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25%      { transform: translate(-25px, 15px) scale(1.03); }
+  50%      { transform: translate(15px, 30px) scale(0.97); }
+  75%      { transform: translate(25px, 10px) scale(1.04); }
+}
+
+@keyframes orbFloat3 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33%      { transform: translate(20px, -30px) rotate(120deg); }
+  66%      { transform: translate(-15px, 20px) rotate(240deg); }
+}
+
+/* ── Particle Drift ──────────────────────────────────────────── */
+@keyframes particleRise {
+  0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+  10%  { opacity: 0.6; }
+  90%  { opacity: 0.2; }
+  100% { transform: translateY(-100vh) translateX(20px) scale(0.3); opacity: 0; }
+}
+
+@keyframes particleRise2 {
+  0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+  15%  { opacity: 0.5; }
+  85%  { opacity: 0.15; }
+  100% { transform: translateY(-100vh) translateX(-15px) scale(0.4); opacity: 0; }
+}
+
+/* ── Text Gradient Shift ─────────────────────────────────────── */
+@keyframes textGradient {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Stagger Reveal ──────────────────────────────────────────── */
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.96);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── Logo Letter Pop ─────────────────────────────────────────── */
+@keyframes letterPop {
+  0%   { opacity: 0; transform: translateY(30px) scale(0.5) rotate(-10deg); }
+  60%  { opacity: 1; transform: translateY(-5px) scale(1.1) rotate(2deg); }
+  80%  { transform: translateY(2px) scale(0.98) rotate(-1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+/* ── Card Hover Glow ─────────────────────────────────────────── */
+@keyframes cardGlow {
+  0%, 100% { box-shadow: 0 0 0 rgba(124,58,237,0); }
+  50%      { box-shadow: 0 0 20px rgba(124,58,237,0.08); }
+}
+
+/* ── Bounce In ───────────────────────────────────────────────── */
+@keyframes bounceIn {
+  0%   { opacity: 0; transform: scale(0.3); }
+  50%  { opacity: 1; transform: scale(1.05); }
+  70%  { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+/* ── Typewriter cursor ───────────────────────────────────────── */
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Animation Utility Classes
+   ═══════════════════════════════════════════════════════════════ */
+
 .animate-fade-in {
   animation: fadeInUp 0.6s var(--transition-base) forwards;
 }
@@ -189,9 +356,90 @@ button { font-family: inherit; cursor: pointer; }
   animation: fadeInUp 0.6s ease 0.6s forwards;
 }
 
+.animate-reveal-up {
+  opacity: 0;
+  animation: revealUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  opacity: 0;
+  animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-bounce-in {
+  animation: bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── Scroll Reveal (intersection observer triggered) ─────────── */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scroll-reveal-scale {
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal-scale.revealed {
+  opacity: 1;
+  transform: scale(1);
+}
+
 /* ── Glass Card ──────────────────────────────────────────────── */
 .glass {
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+}
+
+/* ── Card Hover Effects ──────────────────────────────────────── */
+.hover-lift {
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 48px rgba(124, 58, 237, 0.12);
+}
+
+.hover-glow {
+  transition: box-shadow 0.4s ease;
+}
+
+.hover-glow:hover {
+  box-shadow: 0 0 30px rgba(124, 58, 237, 0.1),
+              0 8px 32px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Gradient Text Utility ───────────────────────────────────── */
+.gradient-text {
+  background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b, #10b981, #3b82f6);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: textGradient 6s ease infinite;
+}
+
+/* ── Shimmer Line ────────────────────────────────────────────── */
+.shimmer-line {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(124, 58, 237, 0.3) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3s ease-in-out infinite;
 }
